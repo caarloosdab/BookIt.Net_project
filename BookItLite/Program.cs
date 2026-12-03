@@ -13,6 +13,8 @@ public class Program
     {
         var builder = WebApplication.CreateBuilder(args);
 
+        builder.Services.AddResponseCompression(options => options.EnableForHttps = true);
+
         builder.Services.AddRazorComponents()
             .AddInteractiveServerComponents();
 
@@ -60,7 +62,23 @@ public class Program
         }
 
         app.UseHttpsRedirection();
-        app.UseStaticFiles();
+        // Limit HTTPS compression to public assets. Identity pages may contain antiforgery tokens.
+        app.UseWhen(context =>
+            context.Request.Path.StartsWithSegments("/bootstrap") ||
+            context.Request.Path.StartsWithSegments("/_framework") ||
+            context.Request.Path == "/app.css",
+            assets => assets.UseResponseCompression());
+
+        app.UseStaticFiles(new StaticFileOptions
+        {
+            OnPrepareResponse = context =>
+            {
+                if (!app.Environment.IsDevelopment() && context.Context.Request.Path.StartsWithSegments("/bootstrap"))
+                {
+                    context.Context.Response.Headers.CacheControl = "public, max-age=86400";
+                }
+            }
+        });
         app.UseAuthentication();
         app.UseAuthorization();
         app.UseAntiforgery();

@@ -7,6 +7,7 @@
 
 main[b-rxgf7nao1p] {
     flex: 1;
+    min-width: 0;
 }
 
 .sidebar[b-rxgf7nao1p] {
@@ -53,16 +54,10 @@ main[b-rxgf7nao1p] {
     }
 
     .sidebar[b-rxgf7nao1p] {
-        width: 250px;
+        flex: 0 0 250px;
         height: 100vh;
         position: sticky;
         top: 0;
-    }
-
-    .top-row[b-rxgf7nao1p] {
-        position: sticky;
-        top: 0;
-        z-index: 1;
     }
 
     .top-row.auth[b-rxgf7nao1p]  a:first-child {
@@ -71,7 +66,7 @@ main[b-rxgf7nao1p] {
         width: 0;
     }
 
-    .top-row[b-rxgf7nao1p], article[b-rxgf7nao1p] {
+    .top-row[b-rxgf7nao1p] {
         padding-left: 2rem !important;
         padding-right: 1.5rem !important;
     }
@@ -105,12 +100,12 @@ main[b-rxgf7nao1p] {
     position: absolute;
     top: 0.5rem;
     right: 1rem;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    background: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28255, 255, 255, 0.55%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e") no-repeat center/1.75rem rgba(255, 255, 255, 0.1);
+    border: 1px solid white;
+    background: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='white' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e") no-repeat center/1.75rem rgba(255, 255, 255, 0.1);
 }
 
 .navbar-toggler:checked[b-c014k2olw2] {
-    background-color: rgba(255, 255, 255, 0.5);
+    background-color: rgba(255, 255, 255, 0.23);
 }
 
 .top-row[b-c014k2olw2] {
@@ -182,15 +177,16 @@ main[b-rxgf7nao1p] {
         background: none;
         border: none;
         border-radius: 4px;
-        height: 3rem;
+        min-height: 3rem;
         display: flex;
         align-items: center;
-        line-height: 3rem;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
         width: 100%;
     }
 
 .nav-item[b-c014k2olw2]  a.active {
-    background-color: rgba(255,255,255,0.37);
+    background-color: rgba(255,255,255,0.23);
     color: white;
 }
 

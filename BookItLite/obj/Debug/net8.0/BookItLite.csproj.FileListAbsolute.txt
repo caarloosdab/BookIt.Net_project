@@ -127,10 +127,7 @@ C:\Users\Felix Morales\Documents\CSE 325\BookIt.Net_project\BookItLite\obj\Debug
 C:\Users\Felix Morales\Documents\CSE 325\BookIt.Net_project\BookItLite\obj\Debug\net8.0\rjimswa.dswa.cache.json
 C:\Users\Felix Morales\Documents\CSE 325\BookIt.Net_project\BookItLite\obj\Debug\net8.0\rjsmrazor.dswa.cache.json
 C:\Users\Felix Morales\Documents\CSE 325\BookIt.Net_project\BookItLite\obj\Debug\net8.0\rjsmcshtml.dswa.cache.json
-C:\Users\Felix Morales\Documents\CSE 325\BookIt.Net_project\BookItLite\obj\Debug\net8.0\scopedcss\Components\Layout\MainLayout.razor.rz.scp.css
-C:\Users\Felix Morales\Documents\CSE 325\BookIt.Net_project\BookItLite\obj\Debug\net8.0\scopedcss\Components\Layout\NavMenu.razor.rz.scp.css
 C:\Users\Felix Morales\Documents\CSE 325\BookIt.Net_project\BookItLite\obj\Debug\net8.0\scopedcss\bundle\BookItLite.styles.css
-C:\Users\Felix Morales\Documents\CSE 325\BookIt.Net_project\BookItLite\obj\Debug\net8.0\scopedcss\projectbundle\BookItLite.bundle.scp.css
 C:\Users\Felix Morales\Documents\CSE 325\BookIt.Net_project\BookItLite\obj\Debug\net8.0\staticwebassets.build.json
 C:\Users\Felix Morales\Documents\CSE 325\BookIt.Net_project\BookItLite\obj\Debug\net8.0\staticwebassets.build.json.cache
 C:\Users\Felix Morales\Documents\CSE 325\BookIt.Net_project\BookItLite\obj\Debug\net8.0\staticwebassets.development.json

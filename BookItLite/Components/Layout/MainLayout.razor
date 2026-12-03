@@ -1,23 +1,21 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
+@inject NavigationManager Navigation
 
-<div class="page">
-    <div class="sidebar">
+<a class="skip-link" data-enhance-nav="false" href="@(Navigation.Uri.Split('#')[0] + "#main-content")">Skip to main content</a>
+<div class="site-shell">
+    <aside class="site-sidebar" aria-label="Site navigation">
         <NavMenu />
-    </div>
+    </aside>
 
-    <main>
-        <div class="top-row px-4">
-            <span class="fw-semibold">BookIt Lite</span>
-        </div>
-
-        <article class="content px-4">
+    <main class="site-main" id="main-content" tabindex="-1">
+        <div class="site-content">
             @Body
-        </article>
+        </div>
     </main>
 </div>
 
 <div id="blazor-error-ui">
     An unhandled error has occurred.
-    <a href="" class="reload">Reload</a>
-    <a class="dismiss">🗙</a>
+    <a href="@(Navigation.Uri.Split('#')[0])" class="reload" data-enhance-nav="false">Reload</a>
+    <button class="dismiss btn btn-outline-dark" type="button" aria-label="Dismiss error">×</button>
 </div>

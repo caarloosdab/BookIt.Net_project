@@ -1,4 +1,4 @@
-@page "/availability"
+﻿@page "/availability"
 @using BookItLite.Data
 @using BookItLite.Models
 @using Microsoft.AspNetCore.Authorization
@@ -9,80 +9,91 @@
 
 <PageTitle>Availability</PageTitle>
 
-<h1>Schedule availability</h1>
+<header class="page-heading">
+    <h1>Availability</h1>
+    <p>Add time slots for the services you offer.</p>
+</header>
 
-@if (!string.IsNullOrWhiteSpace(message))
-{
-    <div class="alert alert-info mt-3">@message</div>
-}
+<div role="status">
+    @if (!string.IsNullOrWhiteSpace(message))
+    {
+        <div class="alert @(messageIsError ? "alert-danger" : "alert-success") mt-3">@message</div>
+    }
+</div>
 
-<div class="form-card">
+<section class="form-card" aria-labelledby="form-heading">
+    <h2 id="form-heading">Add a time slot</h2>
     <EditForm Model="slotForm" OnValidSubmit="SaveSlotAsync">
         <div class="row g-3">
-            <div class="col-md-4">
-                <label class="form-label">Service</label>
-                <InputSelect class="form-select" @bind-Value="slotForm.ServiceId">
-                    <option value="0">Select a service</option>
+            <div class="col-lg-4">
+                <label for="slot-service" class="form-label">Service</label>
+                <select id="slot-service" name="slotForm.ServiceId" aria-required="true" class="form-select"
+                        @onchange="args => slotForm.ServiceId = int.TryParse(args.Value?.ToString(), out var id) ? id : 0">
+                    <option value="0" selected="@(slotForm.ServiceId == 0)">Select a service</option>
                     @foreach (var service in services)
                     {
-                        <option value="@service.Id">@service.Name</option>
+                        <option value="@service.Id" selected="@(slotForm.ServiceId == service.Id)">@service.Name</option>
                     }
-                </InputSelect>
+                </select>
             </div>
-            <div class="col-md-4">
-                <label class="form-label">Start</label>
-                <InputDate class="form-control" Type="InputDateType.DateTimeLocal" @bind-Value="slotForm.StartUtc" />
+            <div class="col-lg-4">
+                <label for="slot-start" class="form-label">Start</label>
+                <InputDate id="slot-start" class="form-control" Type="InputDateType.DateTimeLocal" @bind-Value="slotForm.StartUtc" />
             </div>
-            <div class="col-md-4">
-                <label class="form-label">End</label>
-                <InputDate class="form-control" Type="InputDateType.DateTimeLocal" @bind-Value="slotForm.EndUtc" />
+            <div class="col-lg-4">
+                <label for="slot-end" class="form-label">End</label>
+                <InputDate id="slot-end" class="form-control" Type="InputDateType.DateTimeLocal" @bind-Value="slotForm.EndUtc" />
             </div>
         </div>
 
         <button class="btn btn-primary mt-3" type="submit">Add availability</button>
     </EditForm>
-</div>
+</section>
 
-<div class="mt-4">
-    <h3>Available time slots</h3>
+<section class="panel-box schedule-panel" aria-labelledby="schedule-heading">
+    <h2 id="schedule-heading">Available time slots</h2>
 
     @if (!availability.Any())
     {
-        <p class="text-muted">No time slots available yet.</p>
+        <p class="empty-state">No time slots available yet.</p>
     }
     else
     {
-        <table class="table table-striped align-middle">
-            <thead>
-                <tr>
-                    <th>Service</th>
-                    <th>When</th>
-                    <th>Notes</th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var slot in availability)
-                {
+        <p class="table-scroll-hint">Scroll the table to see more columns.</p>
+        <div class="table-responsive" role="region" aria-labelledby="schedule-heading" tabindex="0">
+            <table class="table align-middle schedule-table">
+                <thead>
                     <tr>
-                        <td>@slot.BookingService.Name</td>
-                        <td>@slot.StartUtc.ToLocalTime().ToString("ddd, MMM d")<br />@slot.StartUtc.ToLocalTime().ToString("h:mm tt") - @slot.EndUtc.ToLocalTime().ToString("h:mm tt")</td>
-                        <td>@(string.IsNullOrWhiteSpace(slot.Notes) ? "Standard opening" : slot.Notes)</td>
-                        <td class="text-end">
-                            <button class="btn btn-sm btn-outline-danger" type="button" @onclick="() => DeleteSlotAsync(slot.Id)">Remove</button>
-                        </td>
+                        <th scope="col">Service</th>
+                        <th scope="col">When</th>
+                        <th scope="col">Notes</th>
+                        <th scope="col">Actions</th>
                     </tr>
-                }
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    @foreach (var slot in availability)
+                    {
+                        <tr>
+                            <td>@slot.BookingService.Name</td>
+                            <td>@slot.StartUtc.ToLocalTime().ToString("ddd, MMM d")<br />@slot.StartUtc.ToLocalTime().ToString("h:mm tt") - @slot.EndUtc.ToLocalTime().ToString("h:mm tt")</td>
+                            <td>@(string.IsNullOrWhiteSpace(slot.Notes) ? "Standard opening" : slot.Notes)</td>
+                            <td class="text-end">
+                                <button class="btn btn-sm btn-outline-danger" type="button" @onclick="() => DeleteSlotAsync(slot.Id)">Remove</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
     }
-</div>
+</section>
 
 @code {
     private List<BookingService> services = new();
     private List<AvailabilitySlot> availability = new();
     private SlotFormModel slotForm = new();
     private string? message;
+    private bool messageIsError;
 
     protected override async Task OnInitializedAsync()
     {
@@ -106,12 +117,14 @@
     {
         if (slotForm.ServiceId == 0)
         {
+            messageIsError = true;
             message = "Please select a service.";
             return;
         }
 
         if (slotForm.StartUtc >= slotForm.EndUtc)
         {
+            messageIsError = true;
             message = "The end time must be later than the start time.";
             return;
         }
@@ -119,6 +132,7 @@
         var service = await Db.BookingServices.FindAsync(slotForm.ServiceId);
         if (service is null)
         {
+            messageIsError = true;
             message = "The selected service was not found.";
             return;
         }
@@ -134,6 +148,7 @@
         Db.AvailabilitySlots.Add(slot);
         await Db.SaveChangesAsync();
 
+        messageIsError = false;
         message = $"Availability added for {service.Name}.";
         slotForm = new SlotFormModel();
         await LoadAsync();
@@ -149,6 +164,7 @@
 
         Db.AvailabilitySlots.Remove(slot);
         await Db.SaveChangesAsync();
+        messageIsError = false;
         message = "The slot was removed.";
         await LoadAsync();
     }

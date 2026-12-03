@@ -1,17 +1,14 @@
 ﻿@inherits LayoutComponentBase
 @layout AccountLayout
 
-<h1>Manage your account</h1>
+<header class="page-heading">
+    <h1>Account settings</h1>
+    <p>Manage your profile, sign-in options, and personal data.</p>
+</header>
 
-<div>
-    <h2>Change your account settings</h2>
-    <hr />
-    <div class="row">
-        <div class="col-md-3">
-            <ManageNavMenu />
-        </div>
-        <div class="col-md-9">
-            @Body
-        </div>
-    </div>
+<div class="account-settings">
+    <ManageNavMenu />
+    <section class="panel-box" aria-label="Selected account settings">
+        @Body
+    </section>
 </div>

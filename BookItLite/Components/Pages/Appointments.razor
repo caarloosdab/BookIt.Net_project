@@ -7,96 +7,107 @@
 
 <PageTitle>Appointments</PageTitle>
 
-<h1>Appointments</h1>
+<header class="page-heading">
+    <h1>Appointments</h1>
+    <p>Book a time and review the appointment schedule.</p>
+</header>
 
-@if (!string.IsNullOrWhiteSpace(message))
-{
-    <div class="alert alert-success mt-3">@message</div>
-}
+<div role="status">
+    @if (!string.IsNullOrWhiteSpace(message))
+    {
+        <div class="alert @(messageIsError ? "alert-danger" : "alert-success") mt-3">@message</div>
+    }
+</div>
 
-<div class="form-card">
+<section class="form-card" aria-labelledby="form-heading">
+    <h2 id="form-heading">Book an appointment</h2>
     <EditForm Model="bookingForm" OnValidSubmit="BookAppointmentAsync">
         <div class="row g-3">
-            <div class="col-md-4">
-                <label class="form-label">Service</label>
-                <InputSelect class="form-select" @bind-Value="bookingForm.ServiceId">
-                    <option value="0">Select a service</option>
+            <div class="col-sm-6 col-lg-4">
+                <label for="booking-service" class="form-label">Service</label>
+                <select id="booking-service" name="bookingForm.ServiceId" aria-required="true" class="form-select"
+                        @onchange="args => bookingForm.ServiceId = int.TryParse(args.Value?.ToString(), out var id) ? id : 0">
+                    <option value="0" selected="@(bookingForm.ServiceId == 0)">Select a service</option>
                     @foreach (var service in services)
                     {
-                        <option value="@service.Id">@service.Name</option>
+                        <option value="@service.Id" selected="@(bookingForm.ServiceId == service.Id)">@service.Name</option>
                     }
-                </InputSelect>
+                </select>
             </div>
-            <div class="col-md-4">
-                <label class="form-label">Customer name</label>
-                <InputText class="form-control" @bind-Value="bookingForm.CustomerName" />
+            <div class="col-sm-6 col-lg-4">
+                <label for="customer-name" class="form-label">Customer name</label>
+                <InputText id="customer-name" autocomplete="name" aria-required="true" class="form-control" @bind-Value="bookingForm.CustomerName" />
             </div>
-            <div class="col-md-4">
-                <label class="form-label">Email</label>
-                <InputText class="form-control" @bind-Value="bookingForm.CustomerEmail" />
+            <div class="col-sm-6 col-lg-4">
+                <label for="customer-email" class="form-label">Email (optional)</label>
+                <InputText id="customer-email" type="email" autocomplete="email" class="form-control" @bind-Value="bookingForm.CustomerEmail" />
             </div>
-            <div class="col-md-5">
-                <label class="form-label">Appointment start</label>
-                <InputDate class="form-control" Type="InputDateType.DateTimeLocal" @bind-Value="bookingForm.StartUtc" />
+            <div class="col-sm-6 col-lg-5">
+                <label for="booking-start" class="form-label">Appointment start</label>
+                <InputDate id="booking-start" class="form-control" Type="InputDateType.DateTimeLocal" @bind-Value="bookingForm.StartUtc" />
             </div>
-            <div class="col-md-7">
-                <label class="form-label">Notes</label>
-                <InputTextArea class="form-control" @bind-Value="bookingForm.Notes" />
+            <div class="col-lg-7">
+                <label for="booking-notes" class="form-label">Notes (optional)</label>
+                <InputTextArea id="booking-notes" rows="2" class="form-control" @bind-Value="bookingForm.Notes" />
             </div>
         </div>
 
         <button class="btn btn-primary mt-3" type="submit">Book appointment</button>
     </EditForm>
-</div>
+</section>
 
-<div class="mt-4">
-    <h3>Upcoming schedule</h3>
+<section class="panel-box schedule-panel" aria-labelledby="schedule-heading">
+    <h2 id="schedule-heading">Appointment schedule</h2>
 
     @if (!appointments.Any())
     {
-        <p class="text-muted">No bookings have been made yet.</p>
+        <p class="empty-state">No bookings have been made yet.</p>
     }
     else
     {
-        <table class="table table-striped align-middle">
-            <thead>
-                <tr>
-                    <th>Customer</th>
-                    <th>Service</th>
-                    <th>Time</th>
-                    <th>Status</th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var appointment in appointments)
-                {
+        <p class="table-scroll-hint">Scroll the table to see more columns.</p>
+        <div class="table-responsive" role="region" aria-labelledby="schedule-heading" tabindex="0">
+            <table class="table align-middle schedule-table">
+                <thead>
                     <tr>
-                        <td>@appointment.CustomerName</td>
-                        <td>@appointment.BookingService.Name</td>
-                        <td>@appointment.StartUtc.ToLocalTime().ToString("ddd, MMM d")<br />@appointment.StartUtc.ToLocalTime().ToString("h:mm tt") - @appointment.EndUtc.ToLocalTime().ToString("h:mm tt")</td>
-                        <td>
-                            <span class="status-badge @GetStatusClass(appointment.Status)">@appointment.Status</span>
-                        </td>
-                        <td class="text-end">
-                            <div class="btn-group" role="group">
-                                <button class="btn btn-sm btn-outline-success" type="button" @onclick="() => UpdateStatusAsync(appointment.Id, AppointmentStatus.Confirmed)">Confirm</button>
-                                <button class="btn btn-sm btn-outline-primary" type="button" @onclick="() => UpdateStatusAsync(appointment.Id, AppointmentStatus.Completed)">Complete</button>
-                                <button class="btn btn-sm btn-outline-danger" type="button" @onclick="() => UpdateStatusAsync(appointment.Id, AppointmentStatus.Cancelled)">Cancel</button>
-                            </div>
-                        </td>
+                        <th scope="col">Customer</th>
+                        <th scope="col">Service</th>
+                        <th scope="col">Time</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Actions</th>
                     </tr>
-                }
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    @foreach (var appointment in appointments)
+                    {
+                        <tr>
+                            <td>@appointment.CustomerName</td>
+                            <td>@appointment.BookingService.Name</td>
+                            <td>@appointment.StartUtc.ToLocalTime().ToString("ddd, MMM d")<br />@appointment.StartUtc.ToLocalTime().ToString("h:mm tt") - @appointment.EndUtc.ToLocalTime().ToString("h:mm tt")</td>
+                            <td>
+                                <span class="status-badge @GetStatusClass(appointment.Status)">@appointment.Status</span>
+                            </td>
+                            <td class="text-end">
+                                <div class="d-flex flex-wrap justify-content-end gap-1" role="group" aria-label="@($"Actions for {appointment.CustomerName}")">
+                                    <button class="btn btn-sm btn-outline-success" type="button" @onclick="() => UpdateStatusAsync(appointment.Id, AppointmentStatus.Confirmed)">Confirm</button>
+                                    <button class="btn btn-sm btn-outline-primary" type="button" @onclick="() => UpdateStatusAsync(appointment.Id, AppointmentStatus.Completed)">Complete</button>
+                                    <button class="btn btn-sm btn-outline-danger" type="button" @onclick="() => UpdateStatusAsync(appointment.Id, AppointmentStatus.Cancelled)">Cancel</button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
     }
-</div>
+</section>
 
 @code {
     private List<BookingService> services = new();
     private List<Appointment> appointments = new();
     private AppointmentFormModel bookingForm = new();
     private string? message;
+    private bool messageIsError;
 
     protected override async Task OnInitializedAsync()
     {
@@ -120,6 +131,7 @@
     {
         if (bookingForm.ServiceId == 0)
         {
+            messageIsError = true;
             message = "Please select a service.";
             return;
         }
@@ -127,12 +139,14 @@
         var service = await Db.BookingServices.FindAsync(bookingForm.ServiceId);
         if (service is null)
         {
+            messageIsError = true;
             message = "The selected service is unavailable.";
             return;
         }
 
         if (string.IsNullOrWhiteSpace(bookingForm.CustomerName))
         {
+            messageIsError = true;
             message = "Customer name is required.";
             return;
         }
@@ -148,6 +162,7 @@
 
         if (conflictExists)
         {
+            messageIsError = true;
             message = "This slot is already booked. Please pick a different time.";
             return;
         }
@@ -166,6 +181,7 @@
         Db.Appointments.Add(appointment);
         await Db.SaveChangesAsync();
 
+        messageIsError = false;
         message = $"Appointment booked for {service.Name} on {start:MMM d, yyyy at h:mm tt}.";
         bookingForm = new AppointmentFormModel();
         await LoadAsync();
@@ -181,6 +197,7 @@
 
         appointment.Status = status;
         await Db.SaveChangesAsync();
+        messageIsError = false;
         message = $"Appointment status updated to {status}.";
         await LoadAsync();
     }

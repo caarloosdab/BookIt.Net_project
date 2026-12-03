@@ -6,100 +6,91 @@
 
 <PageTitle>BookIt Lite</PageTitle>
 
-<div class="hero-panel">
-    <div>
-        <p class="eyebrow">Smart scheduling for small businesses</p>
-        <h1>BookIt Lite</h1>
-        <p class="lead">Keep your services organized, prevent double bookings, and help customers schedule with confidence.</p>
-        <div class="d-flex gap-2 flex-wrap">
-            <a class="btn btn-primary" href="/appointments">Book now</a>
-            <a class="btn btn-outline-primary" href="/services">Manage services</a>
-        </div>
+<section class="hero-panel" aria-labelledby="home-title">
+    <div class="hero-copy">
+        <h1 id="home-title">Your scheduling hub</h1>
+        <p>Book appointments and see what’s coming up. Providers can also manage services and add available times.</p>
+        <a class="btn hero-action" href="appointments">Book an appointment</a>
     </div>
-</div>
+</section>
 
-<div class="row g-3 mt-2">
-    <div class="col-md-3">
-        <div class="dashboard-card">
-            <div class="card-label">Services</div>
-            <div class="card-value">@serviceCount</div>
-        </div>
+<dl class="dashboard-metrics" aria-label="Schedule overview">
+    <div class="dashboard-card">
+        <dt>Services offered</dt>
+        <dd>@serviceCount</dd>
     </div>
-    <div class="col-md-3">
-        <div class="dashboard-card">
-            <div class="card-label">Open slots</div>
-            <div class="card-value">@slotCount</div>
-        </div>
+    <div class="dashboard-card">
+        <dt>Future time slots</dt>
+        <dd>@slotCount</dd>
     </div>
-    <div class="col-md-3">
-        <div class="dashboard-card">
-            <div class="card-label">Appointments</div>
-            <div class="card-value">@appointmentCount</div>
-        </div>
+    <div class="dashboard-card">
+        <dt>Upcoming appointments</dt>
+        <dd>@appointmentCount</dd>
     </div>
-    <div class="col-md-3">
-        <div class="dashboard-card">
-            <div class="card-label">Status</div>
-            <div class="card-value">Live</div>
-        </div>
-    </div>
-</div>
+</dl>
 
-<div class="mt-4 row g-4">
-    <div class="col-lg-8">
-        <div class="panel-box">
-            <h3>Upcoming bookings</h3>
-            @if (!upcomingAppointments.Any())
-            {
-                <p class="text-muted mb-0">No appointments scheduled yet.</p>
-            }
-            else
-            {
-                <ul class="list-group list-group-flush">
-                    @foreach (var appointment in upcomingAppointments)
-                    {
-                        <li class="list-group-item d-flex justify-content-between align-items-center">
-                            <div>
-                                <strong>@appointment.BookingService.Name</strong><br />
-                                <small>@appointment.CustomerName · @appointment.StartUtc.ToString("ddd, MMM d")</small>
-                            </div>
-                            <span class="badge text-bg-primary">@appointment.StartUtc.ToString("h:mm tt")</span>
-                        </li>
-                    }
-                </ul>
-            }
+<div class="dashboard-panels">
+    <section class="panel-box" aria-labelledby="upcoming-title">
+        <div class="panel-heading">
+            <h2 id="upcoming-title">Upcoming appointments</h2>
+            <a href="appointments">View schedule</a>
         </div>
-    </div>
-    <div class="col-lg-4">
-        <div class="panel-box">
-            <h3>Included features</h3>
-            <ul class="feature-list">
-                <li>Service catalog management</li>
-                <li>Availability creation and tracking</li>
-                <li>Appointment booking with conflict checks</li>
-                <li>Customer and provider workflows</li>
+        @if (upcomingAppointments.Count == 0)
+        {
+            <p class="empty-state">No upcoming appointments yet.</p>
+        }
+        else
+        {
+            <ul class="booking-list">
+                @foreach (var appointment in upcomingAppointments)
+                {
+                    var localStart = appointment.StartUtc.ToLocalTime();
+                    <li>
+                        <strong>@appointment.ServiceName</strong>
+                        <time datetime="@appointment.StartUtc.ToString("yyyy-MM-ddTHH:mm:ssZ")">@localStart.ToString("ddd, MMM d · h:mm tt")</time>
+                    </li>
+                }
             </ul>
-        </div>
-    </div>
+        }
+    </section>
+
+    <AuthorizeView Roles="Provider">
+        <Authorized>
+            <section class="panel-box" aria-labelledby="provider-title">
+                <h2 id="provider-title">Manage scheduling</h2>
+                <ul class="quick-links">
+                    <li><a href="services">Manage services</a></li>
+                    <li><a href="availability">Set availability</a></li>
+                </ul>
+            </section>
+        </Authorized>
+    </AuthorizeView>
 </div>
 
 @code {
     private int serviceCount;
     private int slotCount;
     private int appointmentCount;
-    private List<Appointment> upcomingAppointments = new();
+    private List<UpcomingAppointment> upcomingAppointments = new();
 
     protected override async Task OnInitializedAsync()
     {
-        serviceCount = await Db.BookingServices.CountAsync();
-        slotCount = await Db.AvailabilitySlots.CountAsync();
-        appointmentCount = await Db.Appointments.CountAsync();
+        var now = DateTime.UtcNow;
+        serviceCount = await Db.BookingServices.CountAsync(service => service.IsActive);
+        slotCount = await Db.AvailabilitySlots.CountAsync(slot => slot.StartUtc >= now && slot.BookingService.IsActive);
 
-        upcomingAppointments = await Db.Appointments
-            .Include(a => a.BookingService)
-            .Where(a => a.StartUtc >= DateTime.UtcNow)
-            .OrderBy(a => a.StartUtc)
+        var upcoming = Db.Appointments
+            .Where(appointment => appointment.StartUtc >= now &&
+                (appointment.Status == AppointmentStatus.Pending || appointment.Status == AppointmentStatus.Confirmed));
+
+        appointmentCount = await upcoming.CountAsync();
+        upcomingAppointments = await upcoming
+            .OrderBy(appointment => appointment.StartUtc)
+            .ThenBy(appointment => appointment.Id)
             .Take(5)
+            .Select(appointment => new UpcomingAppointment(appointment.BookingService.Name, appointment.StartUtc))
             .ToListAsync();
     }
+
+    private sealed record UpcomingAppointment(string ServiceName, DateTime StartUtc);
 }
