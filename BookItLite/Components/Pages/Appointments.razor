@@ -224,15 +224,30 @@
             message = "Please select an available time.";
             return;
         }
+        
+        var existingAppointment = bookingForm.Id > 0
+            ? await Db.Appointments.FindAsync(bookingForm.Id)
+            : null;
+
+        if (bookingForm.Id > 0 && existingAppointment is null)
+        {
+            message = "Appointment not found.";
+            return;
+        }
+
 
         var service = await Db.BookingServices
             .FindAsync(bookingForm.ServiceId);
 
-        if (service is null || !service.IsActive)
+        if (service is null ||
+            (!service.IsActive &&
+            (existingAppointment is null ||
+            existingAppointment.BookingServiceId != service.Id)))
         {
             message = "The selected service is unavailable.";
             return;
         }
+
 
         var slot = await Db.AvailabilitySlots
             .FirstOrDefaultAsync(s =>
@@ -245,15 +260,6 @@
             return;
         }
 
-        var existingAppointment = bookingForm.Id > 0
-            ? await Db.Appointments.FindAsync(bookingForm.Id)
-            : null;
-
-        if (bookingForm.Id > 0 && existingAppointment is null)
-        {
-            message = "Appointment not found.";
-            return;
-        }
 
         if (slot.IsBooked &&
             slot.Id != existingAppointment?.AvailabilitySlotId)
@@ -396,12 +402,24 @@
             _ => string.Empty
         };
     }
-    private void EditAppointment(Appointment appointment)
+
+    private async Task EditAppointment(Appointment appointment)
     {
+        // Include the inactive service if this appointment uses it
+        var service = await Db.BookingServices
+            .FindAsync(appointment.BookingServiceId);
+
+        if (service is not null &&
+            !services.Any(s => s.Id == service.Id))
+        {
+            services.Add(service);
+        }
+
         bookingForm = new AppointmentFormModel
         {
             Id = appointment.Id,
             ServiceId = appointment.BookingServiceId,
+            AvailabilitySlotId = appointment.AvailabilitySlotId,
             CustomerName = appointment.CustomerName,
             CustomerEmail = appointment.CustomerEmail,
             StartLocal = TimeZone.ToLocal(appointment.StartUtc),
@@ -410,6 +428,7 @@
 
         message = "Editing appointment.";
     }
+
 
     private async Task DeleteAppointmentAsync(int id)
     {

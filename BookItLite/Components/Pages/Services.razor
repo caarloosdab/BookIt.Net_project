@@ -5,6 +5,7 @@
 @using Microsoft.EntityFrameworkCore
 @attribute [Authorize(Roles = "Provider")]
 @inject ApplicationDbContext Db
+@inject IJSRuntime JS
 @rendermode InteractiveServer
 
 <PageTitle>Services</PageTitle>
@@ -13,7 +14,9 @@
 
 @if (!string.IsNullOrWhiteSpace(message))
 {
-    <div class="alert alert-success mt-3">@message</div>
+    <div class="alert @messageClass mt-3" role="alert">
+        @message
+    </div>
 }
 
 <div class="form-card">
@@ -81,8 +84,23 @@
                         <td>$@service.Price</td>
                         <td>@(service.IsActive ? "Active" : "Hidden")</td>
                         <td class="text-end">
-                            <button class="btn btn-sm btn-outline-primary me-2" type="button" @onclick="() => EditService(service)">Edit</button>
-                            <button class="btn btn-sm btn-outline-danger" type="button" @onclick="() => DeleteService(service.Id)">Delete</button>
+                            <button class="btn btn-sm btn-outline-primary me-2"
+                                    type="button"
+                                    @onclick="() => EditService(service)">
+                                Edit
+                            </button>
+
+                            <button class="btn btn-sm @(service.IsActive ? "btn-outline-warning" : "btn-outline-success") me-2"
+                                    type="button"
+                                    @onclick="() => ToggleServiceStatusAsync(service.Id)">
+                                @(service.IsActive ? "Deactivate" : "Activate")
+                            </button>
+
+                            <button class="btn btn-sm btn-outline-danger"
+                                    type="button"
+                                    @onclick="() => DeleteService(service.Id)">
+                                Delete
+                            </button>
                         </td>
                     </tr>
                 }
@@ -95,6 +113,7 @@
     private List<BookingService> services = new();
     private BookingService form = new();
     private string? message;
+    private string messageClass = "alert-success";
 
     protected override async Task OnInitializedAsync()
     {
@@ -110,22 +129,61 @@
 
     private async Task SaveAsync()
     {
+        // 1. Validate service name
         if (string.IsNullOrWhiteSpace(form.Name))
         {
+            messageClass = "alert-danger";
             message = "Service name is required.";
             return;
         }
 
+        // 2. Validate duration
+        if (form.DurationMinutes <= 0)
+        {
+            messageClass = "alert-danger";
+            message = "Duration must be greater than zero.";
+            return;
+        }
+
+        // 3. Validate price
+        if (form.Price < 0)
+        {
+            messageClass = "alert-danger";
+            message = "Price cannot be negative.";
+            return;
+        }
+
+        // 4. Check for duplicate service names
+        var serviceName = form.Name.Trim();
+
+        bool duplicateName = await Db.BookingServices
+            .AnyAsync(s =>
+                s.Name.ToLower() == serviceName.ToLower() &&
+                s.Id != form.Id);
+
+        if (duplicateName)
+        {
+            messageClass = "alert-danger";
+            message = "A service with this name already exists.";
+            return;
+        }
+
+        // Clean up the name
+        form.Name = serviceName;
+
         if (form.Id == 0)
         {
             Db.BookingServices.Add(form);
+            messageClass = "alert-success";
             message = "Service created successfully.";
         }
         else
         {
             var existing = await Db.BookingServices.FindAsync(form.Id);
+
             if (existing is null)
             {
+                messageClass = "alert-danger";
                 message = "The selected service could not be found.";
                 return;
             }
@@ -135,13 +193,18 @@
             existing.DurationMinutes = form.DurationMinutes;
             existing.Price = form.Price;
             existing.IsActive = form.IsActive;
+
             message = "Service updated successfully.";
         }
 
         await Db.SaveChangesAsync();
+
+        messageClass = "alert-success";
         form = new BookingService();
+
         await LoadServicesAsync();
     }
+
 
     private void EditService(BookingService service)
     {
@@ -157,24 +220,93 @@
         message = null;
     }
 
-    private async Task DeleteService(int id)
+
+    private async Task ToggleServiceStatusAsync(int id)
     {
         var service = await Db.BookingServices
-            .Include(s => s.AvailabilitySlots)
-            .Include(s => s.Appointments)
             .FirstOrDefaultAsync(s => s.Id == id);
 
         if (service is null)
         {
+            messageClass = "alert-danger";
+            message = "The selected service could not be found.";
+            return;
+        }
+
+        string action = service.IsActive ? "deactivate" : "activate";
+
+        var confirmed = await JS.InvokeAsync<bool>(
+            "confirm",
+            $"Are you sure you want to {action} the service '{service.Name}'?"
+        );
+
+        if (!confirmed)
+        {
+            return;
+        }
+
+        service.IsActive = !service.IsActive;
+
+        await Db.SaveChangesAsync();
+
+        messageClass = "alert-success";
+        message = service.IsActive
+            ? $"Service '{service.Name}' activated successfully."
+            : $"Service '{service.Name}' deactivated successfully.";
+
+        await LoadServicesAsync();
+    }
+
+
+    private async Task DeleteService(int id)
+    {
+        var confirmed = await JS.InvokeAsync<bool>(
+            "confirm",
+            "Are you sure you want to delete this service? This action cannot be undone."
+        );
+
+        if (!confirmed)
+        {
+            return;
+        }
+
+        var service = await Db.BookingServices
+            .FirstOrDefaultAsync(s => s.Id == id);
+
+        if (service is null)
+        {
+            messageClass = "alert-danger";
+            message = "The selected service could not be found.";
+            return;
+        }
+
+        bool hasSlots = await Db.AvailabilitySlots
+            .AnyAsync(s => s.BookingServiceId == id);
+
+        bool hasAppointments = await Db.Appointments
+            .AnyAsync(a => a.BookingServiceId == id);
+
+        if (hasSlots || hasAppointments)
+        {
+            messageClass = "alert-danger";
+            message = "This service cannot be deleted because it has associated availability slots or appointments. You can deactivate it instead.";
             return;
         }
 
         Db.BookingServices.Remove(service);
         await Db.SaveChangesAsync();
-        form = new BookingService();
-        message = "Service removed.";
+
+        if (form.Id == id)
+        {
+            ResetForm();
+        }
+
+        messageClass = "alert-success";
+        message = "Service deleted successfully.";
+
         await LoadServicesAsync();
     }
+
 
     private void ResetForm()
     {

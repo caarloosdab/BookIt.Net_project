@@ -2634,7 +2634,8 @@
     ]
   },
   "packageFolders": {
-    "C:\\Users\\JIN_WOO_SUNG\\.nuget\\packages\\": {}
+    "C:\\Users\\JIN_WOO_SUNG\\.nuget\\packages\\": {},
+    "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages": {}
   },
   "project": {
     "version": "1.0.0",
@@ -2645,13 +2646,19 @@
       "packagesPath": "C:\\Users\\JIN_WOO_SUNG\\.nuget\\packages\\",
       "outputPath": "D:\\2026 Block 6\\CSE325.002 - .NET Software Development\\project\\BookIt.Net_project\\BookItLite\\obj\\",
       "projectStyle": "PackageReference",
+      "fallbackFolders": [
+        "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
+      ],
       "configFilePaths": [
-        "C:\\Users\\JIN_WOO_SUNG\\AppData\\Roaming\\NuGet\\NuGet.Config"
+        "C:\\Users\\JIN_WOO_SUNG\\AppData\\Roaming\\NuGet\\NuGet.Config",
+        "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
+        "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
       ],
       "originalTargetFrameworks": [
         "net8.0"
       ],
       "sources": {
+        "C:\\Program Files (x86)\\Microsoft SDKs\\NuGetPackages\\": {},
         "https://api.nuget.org/v3/index.json": {}
       },
       "frameworks": {

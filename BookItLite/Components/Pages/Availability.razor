@@ -1,3 +1,4 @@
+
 @page "/availability"
 @using BookItLite.Data
 @using BookItLite.Models
@@ -31,17 +32,34 @@
                     }
                 </InputSelect>
             </div>
+
             <div class="col-md-4">
                 <label class="form-label">Start</label>
-                <InputDate class="form-control" Type="InputDateType.DateTimeLocal" @bind-Value="slotForm.StartUtc" />
+                <InputDate class="form-control"
+                           Type="InputDateType.DateTimeLocal"
+                           @bind-Value="slotForm.StartUtc" />
             </div>
+
             <div class="col-md-4">
                 <label class="form-label">End</label>
-                <InputDate class="form-control" Type="InputDateType.DateTimeLocal" @bind-Value="slotForm.EndUtc" />
+                <InputDate class="form-control"
+                           Type="InputDateType.DateTimeLocal"
+                           @bind-Value="slotForm.EndUtc" />
             </div>
         </div>
 
-        <button class="btn btn-primary mt-3" type="submit">Add availability</button>
+        <button class="btn btn-primary mt-3" type="submit">
+            @(IsEditing ? "Update availability" : "Add availability")
+        </button>
+
+        @if (IsEditing)
+        {
+            <button class="btn btn-secondary mt-3 ms-2"
+                    type="button"
+                    @onclick="CancelEdit">
+                Cancel
+            </button>
+        }
     </EditForm>
 </div>
 
@@ -69,8 +87,18 @@
                 {
                     <tr>
                         <td>@slot.BookingService.Name</td>
-                        <td>@TimeZone.ToLocal(slot.StartUtc).ToString("ddd, MMM d")<br />@TimeZone.ToLocal(slot.StartUtc).ToString("h:mm tt") - @TimeZone.ToLocal(slot.EndUtc).ToString("h:mm tt")</td>
-                        <td>@(string.IsNullOrWhiteSpace(slot.Notes) ? "Standard opening" : slot.Notes)</td>
+                        <td>
+                            @TimeZone.ToLocal(slot.StartUtc).ToString("ddd, MMM d")
+                            <br />
+                            @TimeZone.ToLocal(slot.StartUtc).ToString("h:mm tt")
+                            -
+                            @TimeZone.ToLocal(slot.EndUtc).ToString("h:mm tt")
+                        </td>
+                        <td>
+                            @(string.IsNullOrWhiteSpace(slot.Notes)
+                                ? "Standard opening"
+                                : slot.Notes)
+                        </td>
                         <td>
                             @if (slot.IsBooked)
                             {
@@ -82,7 +110,17 @@
                             }
                         </td>
                         <td class="text-end">
-                            <button class="btn btn-sm btn-outline-danger" type="button" @onclick="() => DeleteSlotAsync(slot.Id)">Remove</button>
+                            <button class="btn btn-sm btn-outline-primary me-2"
+                                    type="button"
+                                    @onclick="() => EditSlotAsync(slot.Id)">
+                                Edit
+                            </button>
+
+                            <button class="btn btn-sm btn-outline-danger"
+                                    type="button"
+                                    @onclick="() => DeleteSlotAsync(slot.Id)">
+                                Remove
+                            </button>
                         </td>
                     </tr>
                 }
@@ -97,6 +135,8 @@
     private SlotFormModel slotForm = new();
     private string? message;
 
+    private bool IsEditing => slotForm.Id > 0;
+
     private void ResetSlotForm()
     {
         var tomorrow = TimeZone.ToLocal(DateTime.UtcNow).Date.AddDays(1);
@@ -107,6 +147,13 @@
             EndUtc = tomorrow.AddHours(10)
         };
     }
+
+    private void CancelEdit()
+    {
+        ResetSlotForm();
+        message = "Editing cancelled.";
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
@@ -134,7 +181,45 @@
             .ToListAsync();
     }
 
- 
+    private async Task EditSlotAsync(int id)
+    {
+        var slot = await Db.AvailabilitySlots
+            .Include(s => s.BookingService)
+            .FirstOrDefaultAsync(s => s.Id == id);
+
+        if (slot is null)
+        {
+            message = "Availability slot not found.";
+            return;
+        }
+
+        var hasActiveAppointment = await Db.Appointments.AnyAsync(a =>
+            a.AvailabilitySlotId == id &&
+            (a.Status == AppointmentStatus.Pending ||
+             a.Status == AppointmentStatus.Confirmed));
+
+        if (slot.IsBooked || hasActiveAppointment)
+        {
+            message = "This slot cannot be edited because it has an active appointment. Cancel the appointment first.";
+            return;
+        }
+
+        if (!services.Any(s => s.Id == slot.BookingServiceId))
+        {
+            services.Add(slot.BookingService);
+        }
+
+        slotForm = new SlotFormModel
+        {
+            Id = slot.Id,
+            ServiceId = slot.BookingServiceId,
+            StartUtc = TimeZone.ToLocal(slot.StartUtc),
+            EndUtc = TimeZone.ToLocal(slot.EndUtc)
+        };
+
+        message = "Editing availability. Make your changes and select Update availability.";
+    }
+
     private async Task SaveSlotAsync()
     {
         if (slotForm.ServiceId == 0)
@@ -156,11 +241,37 @@
             message = "The selected service was not found.";
             return;
         }
+
+        AvailabilitySlot? existingSlot = null;
+
+        if (IsEditing)
+        {
+            existingSlot = await Db.AvailabilitySlots.FindAsync(slotForm.Id);
+
+            if (existingSlot is null)
+            {
+                message = "Availability slot not found.";
+                return;
+            }
+
+            var hasActiveAppointment = await Db.Appointments.AnyAsync(a =>
+                a.AvailabilitySlotId == existingSlot.Id &&
+                (a.Status == AppointmentStatus.Pending ||
+                 a.Status == AppointmentStatus.Confirmed));
+
+            if (existingSlot.IsBooked || hasActiveAppointment)
+            {
+                message = "This slot cannot be edited because it has an active appointment.";
+                return;
+            }
+        }
+
         var startUtc = TimeZone.ToUtc(slotForm.StartUtc);
         var endUtc = TimeZone.ToUtc(slotForm.EndUtc);
 
         var conflictExists = await Db.AvailabilitySlots.AnyAsync(slot =>
             slot.BookingServiceId == slotForm.ServiceId &&
+            slot.Id != slotForm.Id &&
             slot.StartUtc < endUtc &&
             slot.EndUtc > startUtc
         );
@@ -171,25 +282,35 @@
             return;
         }
 
-        var slot = new AvailabilitySlot
+        if (IsEditing && existingSlot is not null)
         {
-            BookingServiceId = service.Id,
-            StartUtc = startUtc,
-            EndUtc = endUtc,
-            Notes = "Provider-managed slot"
-        };
+            existingSlot.BookingServiceId = service.Id;
+            existingSlot.StartUtc = startUtc;
+            existingSlot.EndUtc = endUtc;
 
-        Db.AvailabilitySlots.Add(slot);
+            message = $"Availability updated successfully for {service.Name}.";
+        }
+        else
+        {
+            var newSlot = new AvailabilitySlot
+            {
+                BookingServiceId = service.Id,
+                StartUtc = startUtc,
+                EndUtc = endUtc,
+                Notes = "Provider-managed slot"
+            };
+
+            Db.AvailabilitySlots.Add(newSlot);
+
+            message = $"Availability added successfully for {service.Name}.";
+        }
 
         await Db.SaveChangesAsync();
-
-        message = $"Availability added successfully for {service.Name}.";
 
         ResetSlotForm();
 
         await LoadAsync();
     }
-
 
     private async Task DeleteSlotAsync(int id)
     {
@@ -204,7 +325,7 @@
         var hasActiveAppointment = await Db.Appointments.AnyAsync(a =>
             a.AvailabilitySlotId == id &&
             (a.Status == AppointmentStatus.Pending ||
-            a.Status == AppointmentStatus.Confirmed));
+             a.Status == AppointmentStatus.Confirmed));
 
         if (slot.IsBooked || hasActiveAppointment)
         {
@@ -216,6 +337,11 @@
 
         await Db.SaveChangesAsync();
 
+        if (slotForm.Id == id)
+        {
+            ResetSlotForm();
+        }
+
         message = "The slot was removed.";
 
         await LoadAsync();
@@ -223,8 +349,13 @@
 
     private sealed class SlotFormModel
     {
+        public int Id { get; set; }
         public int ServiceId { get; set; }
-        public DateTime StartUtc { get; set; } = DateTime.UtcNow.AddDays(1).Date.AddHours(9);
-        public DateTime EndUtc { get; set; } = DateTime.UtcNow.AddDays(1).Date.AddHours(10);
+
+        public DateTime StartUtc { get; set; } =
+            DateTime.UtcNow.AddDays(1).Date.AddHours(9);
+
+        public DateTime EndUtc { get; set; } =
+            DateTime.UtcNow.AddDays(1).Date.AddHours(10);
     }
 }

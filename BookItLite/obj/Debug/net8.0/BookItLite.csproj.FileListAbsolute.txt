@@ -145,9 +145,9 @@ C:\Users\Felix Morales\Documents\CSE 325\BookIt.Net_project\BookItLite\obj\Debug
 C:\Users\Felix Morales\Documents\CSE 325\BookIt.Net_project\BookItLite\bin\Debug\net8.0\Data\app.db
 D:\2026 Block 6\CSE325.002 - .NET Software Development\project\BookIt.Net_project\BookItLite\bin\Debug\net8.0\appsettings.Development.json
 D:\2026 Block 6\CSE325.002 - .NET Software Development\project\BookIt.Net_project\BookItLite\bin\Debug\net8.0\appsettings.json
-D:\2026 Block 6\CSE325.002 - .NET Software Development\project\BookIt.Net_project\BookItLite\bin\Debug\net8.0\Data\app.db
 D:\2026 Block 6\CSE325.002 - .NET Software Development\project\BookIt.Net_project\BookItLite\bin\Debug\net8.0\BookItLite.staticwebassets.runtime.json
 D:\2026 Block 6\CSE325.002 - .NET Software Development\project\BookIt.Net_project\BookItLite\bin\Debug\net8.0\BookItLite.staticwebassets.endpoints.json
+D:\2026 Block 6\CSE325.002 - .NET Software Development\project\BookIt.Net_project\BookItLite\bin\Debug\net8.0\Data\app.db
 D:\2026 Block 6\CSE325.002 - .NET Software Development\project\BookIt.Net_project\BookItLite\bin\Debug\net8.0\BookItLite.exe
 D:\2026 Block 6\CSE325.002 - .NET Software Development\project\BookIt.Net_project\BookItLite\bin\Debug\net8.0\BookItLite.deps.json
 D:\2026 Block 6\CSE325.002 - .NET Software Development\project\BookIt.Net_project\BookItLite\bin\Debug\net8.0\BookItLite.runtimeconfig.json
