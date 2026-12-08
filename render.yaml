@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: bookit-lite
+    runtime: docker
+    rootDir: BookItLite
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    region: ohio
+    healthCheckPath: /
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: Database__Provider
+        value: PostgreSQL
+      - key: ConnectionStrings__DefaultConnection
+        sync: false
+      - key: Seed__ProviderEmail
+        sync: false
+      - key: Seed__ProviderPassword
+        sync: false
+      - key: Identity__RequireConfirmedAccount
+        value: "false"
+      - key: Hosting__TrustForwardedHeaders
+        value: "true"

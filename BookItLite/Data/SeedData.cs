@@ -1,6 +1,7 @@
 using BookItLite.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting;
 
 namespace BookItLite.Data;
 
@@ -10,6 +11,23 @@ public static class SeedData
     {
         var db = serviceProvider.GetRequiredService<ApplicationDbContext>();
         await db.Database.EnsureCreatedAsync();
+
+        var configuration = serviceProvider.GetRequiredService<IConfiguration>();
+        var environment = serviceProvider.GetRequiredService<IHostEnvironment>();
+        var providerEmail = configuration["Seed:ProviderEmail"];
+        var providerPassword = configuration["Seed:ProviderPassword"];
+
+        if (environment.IsDevelopment())
+        {
+            providerEmail ??= "provider@bookitlite.test";
+            providerPassword ??= "P@ssw0rd123";
+        }
+
+        if (string.IsNullOrWhiteSpace(providerEmail) || string.IsNullOrWhiteSpace(providerPassword))
+        {
+            throw new InvalidOperationException(
+                "Set Seed__ProviderEmail and Seed__ProviderPassword to provision the provider account.");
+        }
 
         if (db.Database.IsSqlite())
         {
@@ -27,7 +45,6 @@ public static class SeedData
             }
         }
 
-        var providerEmail = "provider@bookitlite.test";
         var provider = await userManager.FindByEmailAsync(providerEmail);
         if (provider is null)
         {
@@ -39,10 +56,21 @@ public static class SeedData
                 DisplayName = "BookIt Provider"
             };
 
-            var result = await userManager.CreateAsync(provider, "P@ssw0rd123");
-            if (result.Succeeded)
+            var result = await userManager.CreateAsync(provider, providerPassword);
+            if (!result.Succeeded)
             {
-                await userManager.AddToRoleAsync(provider, "Provider");
+                var errors = string.Join("; ", result.Errors.Select(error => error.Description));
+                throw new InvalidOperationException($"Could not create the provider account: {errors}");
+            }
+        }
+
+        if (!await userManager.IsInRoleAsync(provider, "Provider"))
+        {
+            var result = await userManager.AddToRoleAsync(provider, "Provider");
+            if (!result.Succeeded)
+            {
+                var errors = string.Join("; ", result.Errors.Select(error => error.Description));
+                throw new InvalidOperationException($"Could not assign the provider role: {errors}");
             }
         }
 

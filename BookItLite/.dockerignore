@@ -1,0 +1,4 @@
+bin/
+obj/
+Data/app.db
+appsettings.Development.json

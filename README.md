@@ -199,11 +199,25 @@ The application will be developed with the goal of meeting **WCAG 2.2 Level AA a
 
 ## 🚀 Deployment
 
-The application is planned to be deployed to a cloud hosting platform such as **Microsoft Azure**.
+The repository includes a Render Blueprint (`render.yaml`) and a Dockerfile for deploying the app as a .NET 10 web service. The setup below uses Render's free web service and a Neon free PostgreSQL database.
 
-Once deployed, users will be able to access BookIt Lite through a public web address.
+### Deploy to Render with Neon
 
-**Live Application:** To be added after deployment.
+1. Push the deployment files to a GitHub branch. The Render Blueprint must be present at the repository root.
+2. Create a Neon project on its Free plan. In the Neon console, open **Connect**, select the database and role, and copy the connection details.
+3. In Render, choose **New > Blueprint**, connect the GitHub repository and select the branch containing `render.yaml`.
+4. When Render prompts for environment variables, set:
+   - `ConnectionStrings__DefaultConnection`: `Host=<host>;Database=<database>;Username=<role>;Password=<password>;SSL Mode=Require`
+   - `Seed__ProviderEmail`: the provider's login email
+   - `Seed__ProviderPassword`: a unique strong password for the provider account
+5. Keep the remaining Blueprint defaults and deploy. Render builds the Docker image and provides an `onrender.com` URL.
+6. Test registration, sign-in, availability, and booking on the deployed URL.
+
+The app is configured to use SQLite for local development and PostgreSQL on Render. Do not commit the production connection string or provider password. The Render free web service can sleep when idle; the first request after inactivity may take about a minute. Neon Free scales its database to zero when idle, so the first database request may also be slower.
+
+This free configuration is for a demo, not production: it has no guaranteed uptime or backups. Email confirmation is disabled in the Render Blueprint because the project currently has no real email sender; add an email provider before using it with real customers. The local Development seed credentials are for local testing only and are not used in Production.
+
+**Live Application:** Add the Render URL after deployment.
 
 ---
 
