@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("BookItLite")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+d5e492c80df1c0f63167a3b77cd7d3e61edcbb0a")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+e90d9ff11c0a824c048a56dfc56550011b242534")]
 [assembly: System.Reflection.AssemblyProductAttribute("BookItLite")]
 [assembly: System.Reflection.AssemblyTitleAttribute("BookItLite")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
