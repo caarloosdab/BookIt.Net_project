@@ -170,6 +170,7 @@
     private AppointmentFormModel bookingForm = new();
     private string? message;
 
+    // Initialize the component and load data on first render
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
@@ -184,8 +185,10 @@
         }
     }
 
+    //This method loads the active booking services, availability slots, and appointments from the database.
     private async Task LoadAsync()
     {
+        // Load active booking services, availability slots, and appointments from the database
         services = await Db.BookingServices
             .Where(s => s.IsActive)
             .OrderBy(s => s.Name)
@@ -201,12 +204,16 @@
             .ToListAsync();
     }
 
+    //The bookAppointmentAsync method handles the booking of an appointment. It performs validation checks, checks for conflicts, 
+    //and either creates a new appointment or updates an existing one. It also manages the availability slot's booked status and 
+    //commits the changes to the database.
     private async Task BookAppointmentAsync()
     {
+        // Start a database transaction to ensure data integrity
         await using var transaction =
             await Db.Database.BeginTransactionAsync(
                 IsolationLevel.Serializable);
-
+        // Validate the booking form inputs
         if (bookingForm.ServiceId == 0)
         {
             message = "Please select a service.";
@@ -228,6 +235,7 @@
         var service = await Db.BookingServices
             .FindAsync(bookingForm.ServiceId);
 
+        // Check if the selected service is valid and active
         if (service is null || !service.IsActive)
         {
             message = "The selected service is unavailable.";
@@ -238,7 +246,7 @@
             .FirstOrDefaultAsync(s =>
                 s.Id == bookingForm.AvailabilitySlotId &&
                 s.BookingServiceId == service.Id);
-
+        // Check if the selected availability slot is valid
         if (slot is null)
         {
             message = "The selected availability slot was not found.";
@@ -249,12 +257,13 @@
             ? await Db.Appointments.FindAsync(bookingForm.Id)
             : null;
 
+        // Check if the appointment exists when editing
         if (bookingForm.Id > 0 && existingAppointment is null)
         {
             message = "Appointment not found.";
             return;
         }
-
+        // Check if the selected slot is already booked and not the same as the existing appointment's slot
         if (slot.IsBooked &&
             slot.Id != existingAppointment?.AvailabilitySlotId)
         {
@@ -265,6 +274,7 @@
         var start = slot.StartUtc;
         var end = start.AddMinutes(service.DurationMinutes);
 
+        // Check if the selected slot is long enough for the service duration
         if (end > slot.EndUtc)
         {
             message = "The selected slot is not long enough for this service.";
@@ -278,12 +288,14 @@
             a.StartUtc < end &&
             a.EndUtc > start);
 
+        // Check if there is a conflict with existing appointments for the same service
         if (conflictExists)
         {
             message = "This slot is already booked.";
             return;
         }
 
+        // Create a new appointment or update the existing one
         if (existingAppointment is null)
         {
             var appointment = new Appointment
@@ -300,6 +312,7 @@
 
             Db.Appointments.Add(appointment);
         }
+        // Update the existing appointment if it exists
         else
         {
             if (existingAppointment.AvailabilitySlotId is int oldSlotId &&
@@ -326,6 +339,7 @@
         await Db.SaveChangesAsync();
         await transaction.CommitAsync();
 
+        // Set the success message based on whether a new appointment was created or an existing one was updated
         message = existingAppointment is null
             ? "Appointment created successfully."
             : "Appointment updated successfully.";
@@ -334,18 +348,21 @@
         await LoadAsync();
     }
 
+    //This updateStatusAsync method handles the status update of an appointment. 
+    //It checks for valid status transitions, updates the appointment's status, manages the availability slot's booked status if the appointment is cancelled, 
+    //and saves the changes to the database.
     private async Task UpdateStatusAsync(
         int id,
         AppointmentStatus newStatus)
     {
         var appointment = await Db.Appointments.FindAsync(id);
-
+        // Check if the appointment exists
         if (appointment is null)
         {
             message = "Appointment not found.";
             return;
         }
-
+        // Check if the new status is the same as the current status
         bool isValidTransition =
             appointment.Status switch
             {
@@ -360,12 +377,13 @@
                 _ => false
             };
 
+        // Check if the status transition is valid
         if (!isValidTransition)
         {
             message = $"Cannot change status from {appointment.Status} to {newStatus}.";
             return;
         }
-
+        // Update the appointment's status and manage the availability slot if the appointment is cancelled
         appointment.Status = newStatus;
         if (newStatus == AppointmentStatus.Cancelled &&
             appointment.AvailabilitySlotId is int slotId)
@@ -379,12 +397,14 @@
         }
 
         await Db.SaveChangesAsync();
+        // Set the success message for the status update
 
         message = $"Appointment status updated to {newStatus}.";
-
+        // Reload the data to reflect the changes
         await LoadAsync();
     }
 
+    //The getStatusClass method returns a CSS class based on the appointment status.
     private static string GetStatusClass(AppointmentStatus status)
     {
         return status switch
@@ -396,6 +416,8 @@
             _ => string.Empty
         };
     }
+
+    //The editAppointment method populates the booking form with the details of the selected appointment for editing.   
     private void EditAppointment(Appointment appointment)
     {
         bookingForm = new AppointmentFormModel
@@ -411,10 +433,12 @@
         message = "Editing appointment.";
     }
 
+    //The deleteAppointmentAsync method handles the deletion of an appointment. It confirms the deletion with the user, 
+    //updates the availability slot's booked status if necessary, removes the appointment from the database, and saves the changes.
     private async Task DeleteAppointmentAsync(int id)
     {
         var appointment = await Db.Appointments.FindAsync(id);
-
+        // Check if the appointment exists
         if (appointment is null)
         {
             message = "Appointment not found.";
@@ -425,10 +449,12 @@
             "Are you sure you want to delete this appointment?"
         );
 
+        // If the user does not confirm the deletion, exit the method
         if (!confirmed)
         {
             return;
         }
+        // If the appointment has an associated availability slot, mark it as not booked
         if (appointment.AvailabilitySlotId is int slotId)
         {
             var slot = await Db.AvailabilitySlots.FindAsync(slotId);
@@ -438,15 +464,17 @@
                 slot.IsBooked = false;
             }
         }
+        // Remove the appointment from the database and save changes
         Db.Appointments.Remove(appointment);
 
         await Db.SaveChangesAsync();
 
         message = "Appointment deleted successfully.";
-
+        // Reload the data to reflect the changes
         await LoadAsync();
     }
     
+    //The resetForm method resets the booking form to its initial state, setting the default start time to 10:00 AM on the next day.
     private void ResetForm()
     {
         var tomorrow = TimeZone.ToLocal(DateTime.UtcNow).Date.AddDays(1);
@@ -456,6 +484,9 @@
             StartLocal = tomorrow.AddHours(10)
         };
     }
+
+    //the AppointmentFormModel class represents the data model for the appointment booking form.
+    // It contains properties for the service ID, customer name, customer email, start time (in local time), notes, appointment ID, and availability slot ID.
     private sealed class AppointmentFormModel
     {
         public int ServiceId { get; set; }

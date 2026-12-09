@@ -97,6 +97,8 @@
     private SlotFormModel slotForm = new();
     private string? message;
 
+    //The reset function is used to reset the slot form to default values, which is the next day at 9 AM to 10 AM. 
+    //This is called after a slot is successfully added or when the component is first rendered.
     private void ResetSlotForm()
     {
         var tomorrow = TimeZone.ToLocal(DateTime.UtcNow).Date.AddDays(1);
@@ -107,6 +109,8 @@
             EndUtc = tomorrow.AddHours(10)
         };
     }
+
+    //The OnAfterRenderAsync method is overridden to perform initialization tasks after the component has been rendered for the first time.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
@@ -121,6 +125,7 @@
         }
     }
 
+    //The LoadAsync method is responsible for loading the list of active booking services and the list of availability slots from the database.
     private async Task LoadAsync()
     {
         services = await Db.BookingServices
@@ -134,15 +139,18 @@
             .ToListAsync();
     }
 
- 
+    //The SaveSlotAsync method is responsible for validating the input data, checking for conflicts with existing availability slots, 
+    //and saving a new availability slot to the database.
     private async Task SaveSlotAsync()
     {
+        // Validate the input data
         if (slotForm.ServiceId == 0)
         {
             message = "Please select a service.";
             return;
         }
 
+        // Validate that the end time is later than the start time
         if (slotForm.StartUtc >= slotForm.EndUtc)
         {
             message = "The end time must be later than the start time.";
@@ -151,6 +159,7 @@
 
         var service = await Db.BookingServices.FindAsync(slotForm.ServiceId);
 
+        // Check if the selected service exists
         if (service is null)
         {
             message = "The selected service was not found.";
@@ -165,6 +174,7 @@
             slot.EndUtc > startUtc
         );
 
+        // If a conflict exists, display an error message and return without saving the new slot
         if (conflictExists)
         {
             message = "This time slot overlaps with an existing availability. Please select another time.";
@@ -179,10 +189,11 @@
             Notes = "Provider-managed slot"
         };
 
+        // Add the new slot to the database and save changes
         Db.AvailabilitySlots.Add(slot);
 
         await Db.SaveChangesAsync();
-
+        // Display a success message and reset the form
         message = $"Availability added successfully for {service.Name}.";
 
         ResetSlotForm();
@@ -190,7 +201,8 @@
         await LoadAsync();
     }
 
-
+    //The DeleteSlotAsync method is responsible for deleting an availability slot from the database.
+    //It checks if the slot exists, whether it is booked or has any active appointments, and removes it if possible.
     private async Task DeleteSlotAsync(int id)
     {
         var slot = await Db.AvailabilitySlots.FindAsync(id);
@@ -221,6 +233,7 @@
         await LoadAsync();
     }
 
+    // The SlotFormModel class represents the data model for the availability slot form.
     private sealed class SlotFormModel
     {
         public int ServiceId { get; set; }

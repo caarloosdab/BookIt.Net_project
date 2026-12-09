@@ -89,6 +89,7 @@
     private int appointmentCount;
     private List<Appointment> upcomingAppointments = new();
 
+    // Load counts and upcoming appointments on initialization
     protected override async Task OnInitializedAsync()
     {
         serviceCount = await Db.BookingServices.CountAsync();
