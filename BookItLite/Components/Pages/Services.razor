@@ -96,11 +96,13 @@
     private BookingService form = new();
     private string? message;
 
+    // Load services on initialization
     protected override async Task OnInitializedAsync()
     {
         await LoadServicesAsync();
     }
 
+    // Load the list of services from the database
     private async Task LoadServicesAsync()
     {
         services = await Db.BookingServices
@@ -108,6 +110,7 @@
             .ToListAsync();
     }
 
+    // Save the service form to the database
     private async Task SaveAsync()
     {
         if (string.IsNullOrWhiteSpace(form.Name))
@@ -143,6 +146,7 @@
         await LoadServicesAsync();
     }
 
+    // Populate the form with the selected service for editing
     private void EditService(BookingService service)
     {
         form = new BookingService
@@ -157,6 +161,7 @@
         message = null;
     }
 
+    // Delete the selected service from the database
     private async Task DeleteService(int id)
     {
         var service = await Db.BookingServices
@@ -176,6 +181,7 @@
         await LoadServicesAsync();
     }
 
+    // Reset the form to its initial state
     private void ResetForm()
     {
         form = new BookingService();
